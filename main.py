@@ -1,27 +1,55 @@
+from typing import List
+
 from dotenv import load_dotenv
-from langchain_core.prompts import PromptTemplate
+from langchain.agents import create_agent
+from langchain.tools import tool
+from langchain_core.messages import HumanMessage
 from langchain_ollama import ChatOllama
+# from tavily import TavilyClient
+from langchain_tavily import TavilySearch
+from pydantic import BaseModel, Field
 
 load_dotenv()
 
+# tavily = TavilyClient()
 
-def main():
-    information = """
-        Bhagat Singh (27 September 1907[2][a] – 23 March 1931) was an Indian anti-colonial revolutionary[3] who participated in the mistaken murder of a junior British police officer in December 1928 in what was intended to be retaliation for the death of an Indian nationalist.[4][5] He later took part in a largely symbolic bombing of the Central Legislative Assembly in Delhi and a hunger strike in jail, which—on the back of sympathetic coverage in Indian-owned newspapers—turned him into a household name in the Punjab region, and, after his execution at age 23, a martyr and folk hero in Northern India.[6] Borrowing ideas from Bolshevism and anarchism,[7] the charismatic Bhagat Singh[8] electrified a growing militancy in India in the 1930s and prompted urgent introspection within the Indian National Congress's nonviolent, and eventually successful, campaign for India's independence.[9]
-    """
+# @tool
+# def search(query:str) -> str:
+#     """
+#     Tool that serches over the internet
+#     Args:
+#         query: query to search for
+#     Returns:
+#         The search result
+#     """
+#     print(f"searchig for {query}")
+#     # return "Pune weather is good"
+#     return tavily.search(query=query)
 
-    summary_template = """
-        given the following information, summarize it in a few sentences: {information}
-    """
+# tavily_search=TavilySearch(max_results=3)
 
-    summary_prompt_template = PromptTemplate(
-        template=summary_template, input_variables=["information"]
+class Source(BaseModel):
+    """Schema for a source used by the agent"""
+
+    url: str = Field(description="The URL of the source")
+
+
+class AgentResponse(BaseModel):
+    """Schema for agent response with answer and sources"""
+
+    answer: str = Field(description="The agent's answer to the query")
+    sources: List[Source] = Field(
+        default_factory=list, description="List of sources used to generate the answer"
     )
 
-    llm = ChatOllama(model="gpt-oss:20b", temperature=0)
-    chain = summary_prompt_template | llm
-    response = chain.invoke(input={"information": information})
-    print(response.content)
+llm = ChatOllama(model="gpt-oss:20b")
+tools = [TavilySearch()]
+agent = create_agent(model=llm, tools=tools, response_format=AgentResponse)
+
+
+def main():
+    result=agent.invoke({"messages":HumanMessage(content="search for 3 job postings for an ai engineer using langchain in the Pune(India) area on linkedin and list their details?")})
+    print(result)
 
 
 if __name__ == "__main__":

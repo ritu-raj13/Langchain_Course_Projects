@@ -9,5 +9,7 @@ dependencies = [
     "isort>=7.0.0",
     "langchain>=1.2.0",
     "langchain-ollama>=1.0.1",
+    "langchain-tavily>=0.2.16",
     "python-dotenv>=1.2.1",
+    "tavily-python>=0.7.17",
 ]
